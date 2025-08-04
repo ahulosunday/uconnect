@@ -1,0 +1,38 @@
+ {
+        
+            patient.length ===0?'':patient.map((item)=>{
+            
+            return(
+
+            <CTableRow key={item.id}>
+            <CTableDataCell>
+              {item.hospital_id}
+              {/*<Link to={'/visits/0'} state={{id: item.id, type: 'patient'}}>{item.hospital_id}</Link>
+            */}</CTableDataCell>
+<CTableDataCell>{item.title}</CTableDataCell>
+       <CTableDataCell><Link to={'/basic-edit/info/'} state={item.id}>{item.firstname}</Link></CTableDataCell>
+       <CTableDataCell>{item.middlename}</CTableDataCell>
+       <CTableDataCell>{item.lastname}</CTableDataCell>
+	   <CTableDataCell>{item.has_insurance ===1?<Link><Chip size='small' color='warning' label={item.phone} /></Link>:item.phone}</CTableDataCell>
+       <CTableDataCell>{item.gender}</CTableDataCell>
+       <CTableDataCell>{item.patient_status}</CTableDataCell>
+         <CTableDataCell>{item.patient_type}</CTableDataCell>
+         <CTableDataCell>{item.religion}</CTableDataCell>
+          <CTableDataCell>{item.has_insurance===1? 'Yes':'No'}</CTableDataCell>
+         <CTableDataCell>{item.marital_status}</CTableDataCell>
+         
+	   <CTableDataCell>
+      {/*(item.gender === 'Female') ?
+     <Link to={'/patient/details/antenatal/add'} state={{id: item.id}}><Chip size='small' label='Ante-natal'  color='secondary'/></Link>:''*/}
+      <Link title='Patient Details' to={'/patient/details/' + item.id} state={{id: item.id}}><Chip size='small' label={<BsPerson />} /></Link>
+      </CTableDataCell>
+      <CTableDataCell>
+        {item.patient_status === 'Deceased'? '':
+      <Link title='Patient Deceased' onClick={e=>{deceased(item.id)}}><Chip style={{color:'red'}} size='small' label={<BsPersonExclamation />} /></Link>
+        }
+     </CTableDataCell>
+       
+             </CTableRow>
+            ) })
+            
+}

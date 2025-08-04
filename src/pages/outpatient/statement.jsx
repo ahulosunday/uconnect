@@ -1,0 +1,250 @@
+import app from '../../helpers/axiosConfig'
+import React, { useContext, useEffect, useState } from "react";
+//import { AuthContext } from "../../context/authContext";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import {AuthContext} from "../../context/authContext";
+import { trackPromise } from 'react-promise-tracker';
+import showToastMessage from '../../components/toast';
+import { Pagination, Stack, Table } from '@mui/material';
+import { per_page, startIndex } from '../../helpers/paging_indexes';
+import DataTable from 'datatables.net-dt';
+import {
+  CButton,
+  CButtonGroup,
+  CCard,
+  CCardBody,
+  CCardHeader,
+  CCardImage,
+  CCardText,
+  CCardTitle,
+  CCol,
+  CFormInput,
+  CFormSelect,
+  CFormTextarea,
+  CInputGroup,
+  CInputGroupText,
+  CRow,
+  CTable,
+  CTableBody,
+  CTableCaption,
+  CTableDataCell,
+  CTableHead,
+  CTableHeaderCell,
+  CTableRow,
+} from '@coreui/react'
+import { DocsExample } from '../../components'
+import Loadings from '../../components/loading';
+import { formatCurreny } from '../../components/formatCurrency';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
+import Button from '@mui/material/Button';
+import formatDate from '../../components/formatDate';
+import DefaultLogo from '../../img/logo2.png'
+
+const ViewStatementOutpts = () =>{
+  const [sumTotal, setSumTotal]  = useState(0);
+  const [open, setOpen] = React.useState(false);
+       const [user, setUser] = useState([])
+        const [page, setPage] = useState(1);
+        const [data, setData] = useState([]);
+        const [loading, setLoading] = useState(true)
+        const [ewallet, setEwallet] = useState([])
+		const state = useLocation().state
+	   const {currentUser, permissions } = useContext(AuthContext);
+   const navigate = useNavigate()
+   const [canAdd, setcanAdd]= useState(false)
+   const [count, setCount] = useState(0)
+   const [info, setInfo] = React.useState([])
+   const [bf, setBf] = useState(0)
+   var bal = 0;
+   var bal2 = 0;
+   const [ inputs, setInputs ] = useState({
+	patient_id: state, sdate: formatDate(new Date()),edate: formatDate(new Date())
+   })
+useEffect(()=>{
+    if(!(permissions.indexOf("VIEW_STATEMENT") > -1) || state === null ){
+        navigate('/')
+    }
+    const info = async()=>{
+      try{
+    await app.get('/info').then(res=>{
+      setInfo(res.data)
+    }).catch(err=>{
+    
+    })
+    
+      }
+      catch(err){
+    
+      }
+     }
+     info()
+    const load = e =>{
+    if(permissions.indexOf("VIEW_STATEMENT") > -1){
+      setcanAdd(false) 
+    }
+    }
+    load()
+	const getUser = async()=>{
+		setLoading(false)
+		await app.get(`/outpts/${state}`)
+		.then(res =>{
+		   setUser(res.data)
+			 setLoading(false)
+		})
+		.catch(err=>{
+		   showToastMessage('Error occured while trying to load data! :' + err, 'error')
+		})  
+		 
+	  
+	  }
+	getUser();
+
+  }, [currentUser, permissions, navigate, state, count])
+
+  const handleChange = e =>{
+	setInputs(prev =>({ ...prev, [e.target.name] : e.target.value}))
+	
+}
+  const handleView = async()=>{
+	await app.get(`/payment/summary/patient/${state}/${inputs.sdate}/${inputs.edate}/out`).then(res=>{
+		  setData(res.data)
+		}).catch(err=>{
+	  
+		})
+    await app.get(`/payment/summary/patient/${state}/${inputs.sdate}/bf/1/out`).then(res=>{
+		  res.data.map((item)=>{
+        bal2 = bal2 + item.amount_paid
+   })
+   setBf(bal2)
+		}).catch(err=>{
+	  
+		})
+	
+	   
+  }
+  const print =()=>{
+    try {const printContents = document.getElementById('printableDiv').innerHTML
+     const originalContents = document.body.innerHTML;
+     document.body.innerHTML = printContents;
+     window.print();
+     document.body.innerHTML = originalContents}
+     catch(err){
+       return null
+     }
+   }
+
+    return (
+           <CRow >
+<CCol xs={12} >
+        <CCard className="mb-12" >
+         <CCardHeader style={{backgroundColor:'skyblue'}}>
+            <strong style={{color:'white'}}>STATEMENT FOR {user.name}</strong>
+          </CCardHeader>
+          <CCardBody>
+
+            <DocsExample href="refund/add" add="Transaction History" showAdd={canAdd}></DocsExample>
+            <CTable>
+            <CTableRow>
+          <CTableDataCell><CFormInput type='date' value={inputs.sdate} name='sdate' onChange={handleChange} /></CTableDataCell>
+          <CTableDataCell><CFormInput type='date' value={inputs.edate} name='edate' onChange={handleChange} /></CTableDataCell>
+          <CTableDataCell><CButton onClick={handleView}>View</CButton></CTableDataCell>
+        </CTableRow>
+            </CTable>
+           
+            <>
+            <div id='printableDiv'>
+             <p style={{textAlign:'center'}}><b>
+          <img src={DefaultLogo} height={50} /><br/>
+         {info.name}<br/>
+         {info.address}<br/> 
+         {info.phone}
+          </b>
+          </p>
+       <CTable striped style={{fontSize:'12px'}} align="middle" responsive >
+	 
+       <CTableHead>
+		 <CTableRow>
+      <CTableDataCell >Name:<b> {user.name}</b></CTableDataCell>
+      <CTableDataCell>H/N:<b> 0000{user.outpt_id}</b></CTableDataCell>
+      <CTableDataCell>Phone:<b> {user.phone}</b></CTableDataCell>
+      <CTableDataCell colSpan={4}>Address:<b> {user.address}</b></CTableDataCell>
+      
+     </CTableRow>
+       <CTableRow >
+	 
+        <CTableHeaderCell>DATE</CTableHeaderCell>
+		<CTableHeaderCell>DESCRIPTION</CTableHeaderCell>
+    <CTableHeaderCell>QTY</CTableHeaderCell>
+    <CTableHeaderCell>UNITPRICE</CTableHeaderCell>
+       <CTableHeaderCell>AMOUNT BILLED</CTableHeaderCell>
+	   <CTableHeaderCell>AMOUNT PAID</CTableHeaderCell>
+	   <CTableHeaderCell>BALANCE</CTableHeaderCell>
+         
+	   </CTableRow>
+       </CTableHead>
+       
+       <CTableBody>
+       <Loadings loading={loading} />
+      <CTableRow>
+		<CTableDataCell></CTableDataCell>
+    <CTableDataCell>B/F</CTableDataCell>
+		<CTableDataCell></CTableDataCell>
+    <CTableDataCell></CTableDataCell>
+    <CTableDataCell></CTableDataCell>
+		<CTableDataCell></CTableDataCell>
+		<CTableDataCell>{formatCurreny.format(bf)}</CTableDataCell>
+     </CTableRow> 
+       {
+        
+         data.length===0? '': data.map((item, index)=>{
+          
+          bal = bal + item.amount_paid
+		 return (
+            <CTableRow key={index}>
+       <CTableDataCell>{formatDate(new Date(item.updatedAt))}</CTableDataCell>
+	   <CTableDataCell>{item.name}</CTableDataCell>
+     <CTableDataCell>{item.qty}</CTableDataCell>
+     <CTableDataCell>{item.amount/item.qty}</CTableDataCell>
+        <CTableDataCell>{item.amount ===0? '':formatCurreny.format(item.amount)}</CTableDataCell>
+		<CTableDataCell>{item.amount_paid  === 0? '': formatCurreny.format(item.amount_paid)}</CTableDataCell>
+        <CTableDataCell>{formatCurreny.format(bal)}</CTableDataCell>
+       
+       </CTableRow>
+            )
+		 })
+        }
+        <CTableRow>
+		<CTableDataCell>G/Total</CTableDataCell>
+		<CTableDataCell></CTableDataCell>
+		<CTableDataCell></CTableDataCell>
+		<CTableDataCell></CTableDataCell>
+    <CTableDataCell></CTableDataCell>
+    <CTableDataCell></CTableDataCell>
+		<CTableDataCell><b>{formatCurreny.format(bf +  bal)}</b></CTableDataCell>
+     </CTableRow> 
+      </CTableBody>
+      
+       </CTable>
+      
+</div>
+ <Link onClick={print}>Print</Link>
+ </>
+
+      
+      </CCardBody>
+      </CCard>
+      </CCol>
+      </CRow>
+      
+        
+        
+       
+       
+    )
+}
+
+export default ViewStatementOutpts;

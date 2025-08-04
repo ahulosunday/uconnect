@@ -1,0 +1,4 @@
+   const baseURLStatic = "http://localhost:6001/upload/";
+   //const baseURLStatic = "http://192.168.130.123:6001/upload/";
+  // const baseURLStatic = "https://api-qu4v.onrender.com/upload/";
+ export default baseURLStatic;
